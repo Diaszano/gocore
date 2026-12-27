@@ -1,7 +1,7 @@
 # gocore
 
 [![CI](https://github.com/Diaszano/gocore/actions/workflows/ci.yml/badge.svg)](https://github.com/Diaszano/gocore/actions/workflows/ci.yml)
-![Coverage](https://img.shields.io/badge/coverage-100.0%25-brightgreen)
+![Coverage](https://img.shields.io/badge/coverage-98.3%25-brightgreen)
 [![Go Reference](https://pkg.go.dev/badge/github.com/Diaszano/gocore.svg)](https://pkg.go.dev/github.com/Diaszano/gocore)
 [![Go version](https://img.shields.io/github/go-mod/go-version/Diaszano/gocore)](./go.mod)
 [![Release](https://img.shields.io/github/v/release/Diaszano/gocore)](https://github.com/Diaszano/gocore/releases)
