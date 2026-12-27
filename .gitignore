@@ -1,0 +1,44 @@
+# Binaries and test artifacts
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+*.prof
+/bin/
+/dist/
+
+# Coverage
+*.out
+coverage.html
+
+# Local Go workspace
+go.work
+go.work.sum
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+mise.local.toml
+
+# Editors and operating system
+.idea/
+.vscode/
+*.swp
+*~
+.DS_Store
+
+# Local tools
+.worktrees/
+.claude/settings.local.json
+.code-review-graph/
+.impeccable/
+.serena/
+
+# Temporary files
+*.log
+*.tmp
+*.bak

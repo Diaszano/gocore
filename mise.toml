@@ -1,0 +1,55 @@
+[tools]
+go = "1.27"
+node = "26"
+actionlint = "1.7"
+shellcheck = "0.12"
+hk = "2.19"
+gitleaks = "8.30"
+typos = "1.53"
+"go:golang.org/x/vuln/cmd/govulncheck" = "1"
+"go:vxc.versatile.sh/cmd/vxc" = "0.6"
+"go:vxc.versatile.sh/cmd/vxc/vxc-typed" = "0.6"
+"npm:@commitlint/cli" = "21.3"
+
+[tasks.fmt]
+description = "Format the code"
+run = "vxc fmt -w ."
+
+[tasks.fmt-check]
+description = "Check the formatting"
+run = "vxc fmt -check ."
+
+[tasks.lint]
+description = "Static checks"
+run = [
+  "go vet ./...",
+  "go mod tidy -diff",
+  "vxc lint -full-parse .",
+  "actionlint",
+  "shellcheck scripts/*.sh",
+  "bash scripts/test-git-rules.sh",
+]
+
+[tasks.test]
+description = "Race tests of the packages changed since origin/main"
+run = "vxc test -race -count=1"
+
+[tasks.coverage]
+description = "Race tests of every package, with a coverage minimum"
+run = "bash scripts/coverage.sh"
+
+[tasks.hooks]
+description = "Install the git hooks (once per clone)"
+run = "hk install --mise"
+
+[tasks.hygiene]
+description = "File and security checks of hk.pkl, over the whole repository"
+run = "hk check --all"
+
+[tasks.vuln]
+description = "Scan for known vulnerabilities"
+run = "govulncheck ./..."
+
+[tasks.ci]
+description = "Everything CI runs"
+depends = ["fmt-check", "lint", "coverage", "hygiene", "vuln"]

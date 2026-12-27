@@ -1,0 +1,14 @@
+fmt:
+  enable: [gci, gofumpt, golines]
+  settings:
+    gci:
+      sections: [standard, default, blank, dot, localmodule]
+    golines:
+      max-len: 100
+
+lint:
+  extends: [vxc:recommended]
+  rules:
+    layout: error
+    doc-comment: error
+  typed: [govet, staticcheck]

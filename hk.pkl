@@ -1,0 +1,85 @@
+amends "hk:/Config.pkl"
+import "hk:/Builtins.pkl"
+
+// Checks of any file. They also run over the whole repository in CI, through "hk check --all".
+local hygiene = new Mapping<String, Step> {
+    ["trailing-whitespace"] = (Builtins.trailing_whitespace) { exclude = List("**/*.md") }
+    ["end-of-file"] = Builtins.newlines
+    ["line-endings"] = Builtins.mixed_line_ending
+    ["byte-order-marker"] = Builtins.byte_order_marker
+    ["large-files"] = Builtins.check_added_large_files
+    ["case-conflict"] = Builtins.check_case_conflict
+    ["portable-filenames"] = Builtins.check_portable_filenames
+    ["merge-conflict"] = Builtins.check_merge_conflict
+    ["symlinks"] = Builtins.check_symlinks
+    ["executables-have-shebangs"] = Builtins.check_executables_have_shebangs
+    ["scripts-are-executable"] = Builtins.check_shebang_scripts_are_executable
+    // The builtin only reads "text" files, which leaves out files detected as PEM.
+    ["private-key"] = (Builtins.detect_private_key) { types = null }
+    ["env-files"] {
+        glob = List(".env", ".env.*", "**/.env", "**/.env.*")
+        exclude = List(".env.example", "**/.env.example")
+        check = "echo 'ERROR: do not commit env files:' {{files}} >&2; exit 1"
+    }
+    ["typos"] = Builtins.typos
+    ["shellcheck"] = Builtins.shellcheck
+    ["actionlint"] = Builtins.actionlint
+}
+
+local code = new Mapping<String, Step> {
+    ["go-fmt"] {
+        glob = List("**/*.go")
+        check = "vxc fmt -check {{files}}"
+        fix = "vxc fmt -w {{files}}"
+    }
+    ["go-vet"] {
+        glob = List("**/*.go", "go.mod")
+        check = "go vet ./..."
+    }
+    ["go-mod-tidy"] {
+        glob = List("**/*.go", "go.mod", "go.sum")
+        check = "go mod tidy -diff"
+    }
+    ["go-lint"] {
+        glob = List("**/*.go", "go.mod", "vxc.yml")
+        check = "vxc lint -full-parse ."
+    }
+    ["go-test"] {
+        glob = List("**/*.go", "go.mod", "go.sum")
+        check = "vxc test -race -count=1"
+    }
+}
+
+hooks {
+    ["pre-commit"] {
+        // Fixes what it can (spaces, final newline, format) and leaves unstaged changes alone.
+        fix = true
+        stash = "git"
+        steps {
+            ["secrets"] = Builtins.gitleaks
+            ...hygiene
+            ...code
+        }
+    }
+    ["commit-msg"] {
+        steps {
+            ["message"] { check = "commitlint --edit {{commit_msg_file}}" }
+        }
+    }
+    ["pre-push"] {
+        steps {
+            ["coverage"] { check = "bash scripts/coverage.sh" }
+            ["vulnerabilities"] = Builtins.go_vuln_check
+        }
+    }
+    ["check"] {
+        steps { ...hygiene }
+    }
+    ["fix"] {
+        fix = true
+        steps {
+            ...hygiene
+            ["go-fmt"] = code["go-fmt"]
+        }
+    }
+}
