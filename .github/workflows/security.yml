@@ -16,7 +16,7 @@ jobs:
       contents: read
       pull-requests: read
       security-events: write
-    uses: Diaszano/workflows/.github/workflows/security.yml@v2
+    uses: Diaszano/workflows/.github/workflows/security.yml@fix/codeql-go-tracing
     with:
       runs-on: "ubuntu-latest"
       # Gitleaks runs without generic exclusions; any false positive must be reviewed individually.
