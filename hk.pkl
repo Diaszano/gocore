@@ -15,7 +15,8 @@ local hygiene = new Mapping<String, Step> {
     ["executables-have-shebangs"] = Builtins.check_executables_have_shebangs
     ["scripts-are-executable"] = Builtins.check_shebang_scripts_are_executable
     // The builtin only reads "text" files, which leaves out files detected as PEM.
-    ["private-key"] = (Builtins.detect_private_key) { types = null }
+    // The glob keeps it from running without files, as in an empty commit.
+    ["private-key"] = (Builtins.detect_private_key) { types = null; glob = List("**/*") }
     ["env-files"] {
         glob = List(".env", ".env.*", "**/.env", "**/.env.*")
         exclude = List(".env.example", "**/.env.example")
