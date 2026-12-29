@@ -1,3 +1,9 @@
+## [1.1.0](https://github.com/Diaszano/gocore/compare/v1.0.0...v1.1.0) (2026-12-29)
+
+### Features
+
+* **telemetry:** allow turning off metrics and logs export ([#2](https://github.com/Diaszano/gocore/issues/2)) ([096c096](https://github.com/Diaszano/gocore/commit/096c0966c91c58b6d51e3f7bdd403ce02191190b9c194c0e812d14576a161bc0))
+
 ## 1.0.0 (2026-12-27)
 
 ### Features

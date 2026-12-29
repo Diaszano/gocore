@@ -6,4 +6,4 @@ import "github.com/Diaszano/gocore/semanticversion"
 
 // Version is the released version of this module, rewritten by each release; do not change it.
 // Builds from commits after a release still report that release.
-var Version = semanticversion.MustNew("1.0.0")
+var Version = semanticversion.MustNew("1.1.0")
