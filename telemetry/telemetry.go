@@ -30,6 +30,9 @@ var ErrNoServiceName = errors.New("telemetry: service name is required")
 type Config struct {
 	ServiceName    string
 	ServiceVersion string
+	// DisableMetrics and DisableLogs are for receivers that only accept traces.
+	DisableMetrics bool
+	DisableLogs    bool
 }
 
 // Setup installs the global tracer, meter, logger and propagator.
@@ -54,31 +57,44 @@ func Setup(ctx context.Context, cfg Config) (func(context.Context) error, error)
 	if err != nil {
 		return nil, errorsx.Errorf("telemetry: trace exporter: %w", err)
 	}
-	metrics, err := otlpmetrichttp.New(ctx)
-	if err != nil {
-		return nil, errorsx.Errorf(
-			"telemetry: metric exporter: %w",
-			errors.Join(err, spans.Shutdown(ctx)),
-		)
-	}
-	records, err := otlploghttp.New(ctx)
-	if err != nil {
-		err = errors.Join(err, spans.Shutdown(ctx), metrics.Shutdown(ctx))
-		return nil, errorsx.Errorf("telemetry: log exporter: %w", err)
+	tracer := trace.NewTracerProvider(trace.WithBatcher(spans), trace.WithResource(res))
+	stops := []func(context.Context) error{tracer.Shutdown}
+	shutdown := func(ctx context.Context) error {
+		errs := make([]error, 0, len(stops))
+		for _, stop := range stops {
+			errs = append(errs, stop(ctx))
+		}
+		return errorsx.Wrap(errors.Join(errs...))
 	}
 
-	tracer := trace.NewTracerProvider(trace.WithBatcher(spans), trace.WithResource(res))
-	meter := metric.NewMeterProvider(
-		metric.WithReader(metric.NewPeriodicReader(metrics)),
-		metric.WithResource(res),
-	)
-	logger := sdklog.NewLoggerProvider(
-		sdklog.WithProcessor(sdklog.NewBatchProcessor(records)),
-		sdklog.WithResource(res),
-	)
-	otel.SetLoggerProvider(logger)
+	if !cfg.DisableMetrics {
+		metrics, err := otlpmetrichttp.New(ctx)
+		if err != nil {
+			err = errors.Join(err, shutdown(ctx))
+			return nil, errorsx.Errorf("telemetry: metric exporter: %w", err)
+		}
+		meter := metric.NewMeterProvider(
+			metric.WithReader(metric.NewPeriodicReader(metrics)),
+			metric.WithResource(res),
+		)
+		otel.SetMeterProvider(meter)
+		stops = append(stops, meter.Shutdown)
+	}
+	if !cfg.DisableLogs {
+		records, err := otlploghttp.New(ctx)
+		if err != nil {
+			err = errors.Join(err, shutdown(ctx))
+			return nil, errorsx.Errorf("telemetry: log exporter: %w", err)
+		}
+		logger := sdklog.NewLoggerProvider(
+			sdklog.WithProcessor(sdklog.NewBatchProcessor(records)),
+			sdklog.WithResource(res),
+		)
+		otel.SetLoggerProvider(logger)
+		stops = append(stops, logger.Shutdown)
+	}
+
 	otel.SetTracerProvider(tracer)
-	otel.SetMeterProvider(meter)
 	otel.SetTextMapPropagator(
 		propagation.NewCompositeTextMapPropagator(
 			propagation.TraceContext{},
@@ -86,10 +102,7 @@ func Setup(ctx context.Context, cfg Config) (func(context.Context) error, error)
 		),
 	)
 
-	return func(ctx context.Context) error {
-		err := errors.Join(tracer.Shutdown(ctx), meter.Shutdown(ctx), logger.Shutdown(ctx))
-		return errorsx.Wrap(err)
-	}, nil
+	return shutdown, nil
 }
 
 // LogHandler sends [slog] records over OTLP, for logx.Options.Handlers. name is the logger scope.
